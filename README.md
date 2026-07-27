@@ -1,136 +1,228 @@
-# JobFinding Platform
+# JobFinding — Full-Stack Job Board Platform
 
-A professional job board platform connecting talent with top companies worldwide.
+A production-ready, full-stack job board application built with React, Node.js, Express, and Supabase. Features a complete job seeker experience, a secure admin panel, AI-powered cover letter generation, resume management, and real-time application tracking — all hosted for free.
+
+---
+
+## Tech Stack
+
+**Frontend**
+
+- React 18 + Vite
+- Framer Motion (animations + splash screen)
+- Lucide React (icons)
+- Recharts (admin analytics)
+- React Router v6
+
+**Backend**
+
+- Node.js + Express (ES modules)
+- Supabase JS client (service role)
+- express-rate-limit (login protection)
+
+**Database & Auth**
+
+- Supabase (PostgreSQL)
+- Supabase Auth (email/password)
+- Supabase Storage (PDF resume uploads)
+- Full-text search via PostgreSQL tsvector
+
+**AI**
+
+- Google Gemini API (gemini-3.1-flash)
+- 3 AI uses per user per 24 hours, tracked in database
+
+**Deployment**
+
+- Frontend: Vercel
+- Backend: Render
+- Database: Supabase (always-on free tier)
+
+---
 
 ## Features
 
-- 🚀 **Browse Jobs** - Explore thousands of job opportunities from verified companies
-- 💼 **Easy Apply** - Apply to jobs in seconds with our streamlined process
-- 🔍 **Search** - Find jobs by title or company name
-- 👨‍💼 **Admin Panel** - Add and manage job postings (admin only)
-- 📱 **Responsive Design** - Works perfectly on desktop, tablet, and mobile devices
+### Job Seekers
 
-## Technology Stack
+- Browse, search, and filter job listings by title, location, and employment type
+- Bookmark jobs to a personal saved list
+- Upload a PDF resume once — automatically reused on all future applications
+- Apply to jobs with a custom cover letter
+- Generate a professional cover letter instantly using Gemini AI (3/day)
+- Track every application status in real time on a personal dashboard
+- See status changes (Pending / Reviewed / Accepted / Rejected) without refreshing
 
-**Frontend:**
-- React 19
-- React Router DOM
-- Vite
-- CSS3 with Professional Color Palette
+### Employers
 
-**Backend:**
-- Node.js & Express
-- CORS Enabled
-- Mock Data Fallback (no database required to start)
-- Optional Supabase Integration
+- Contact the admin to post a role
+- All listings are manually reviewed before going live
 
-## Getting Started
+### Admin Panel (secure, role-based)
 
-### Prerequisites
-- Node.js (v14 or higher)
-- npm
+- Post, edit, and delete job listings
+- View all applications with applicant details and resume links
+- Accept, reject, or mark applications as reviewed
+- Leave internal admin notes on applications
+- Manage registered users via the profiles table
+- Analytics dashboard: application volume, status breakdown, top jobs by applicants (Recharts)
 
-### Installation
+### Security
 
-1. **Backend Setup**
-```bash
-cd backend
-npm install
-npm start
-```
+- JWT-based auth via Supabase — every protected route verified server-side
+- Admin access requires matching email + secret header checked against database is_admin flag
+- Admin secret stored in React ref (never localStorage), sent as x-admin-secret header
+- Rate limiting on admin check endpoint (10 attempts / 15 min per IP)
+- Service role key only on backend, never exposed to browser
 
-The backend will run on `http://localhost:5000`
-
-2. **Frontend Setup** (in a new terminal)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-The frontend will run on `http://localhost:5173`
-
-## Admin Panel Access
-
-**URL:** `http://localhost:5173/admin`
-
-**Default Admin Key:** `admin123`
-
-### How to Add Jobs
-1. Navigate to `/admin`
-2. Enter the admin key: `admin123`
-3. Click "Add New Job"
-4. Fill in job title, company, and description
-5. Click "Add Job"
-6. The job will appear on the home page and jobs listing immediately
-
-### How to Delete Jobs
-1. In the admin panel, scroll to "Current Jobs"
-2. Click the "Delete" button on any job card
-3. Confirm the deletion
-
-## Color Palette
-
-The platform uses a professional, sophisticated color scheme:
-
-- **Primary Dark:** `#0a0908`
-- **Secondary Dark:** `#22333b`
-- **Light Background:** `#eae0d5`
-- **Accent:** `#c6ac8f`
-- **Dark Accent:** `#5e503f`
+---
 
 ## Project Structure
 
 ```
 project/
-├── backend/
-│   ├── server.js         # Express server with API endpoints
-│   ├── package.json      # Backend dependencies
-│   └── .env.example      # Environment variables template
-│
-└── frontend/
-    ├── src/
-    │   ├── components/   # Reusable React components
-    │   ├── pages/        # Page components (Home, Jobs, About, Admin, etc.)
-    │   ├── App.jsx       # Main app component with routing
-    │   ├── main.jsx      # React DOM render
-    │   └── index.css     # Global styles
-    ├── package.json      # Frontend dependencies
-    └── vite.config.js    # Vite configuration
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # Navbar, Footer, JobCard, SearchBar, SkeletonCard, SplashScreen
+│   │   ├── pages/          # Home, Jobs, JobDetails, Apply, Login, Register, Dashboard, Profile, Admin, ForEmployers, About, Success
+│   │   ├── AuthContext.jsx # Auth state, isAdmin, getAuthHeaders, adminSecretRef
+│   │   ├── ThemeContext.jsx
+│   │   ├── supabaseClient.js
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── vercel.json         # Rewrites /api/* to Render backend
+│   └── vite.config.js      # Local proxy for /api/*
+└── backend/
+    ├── middleware/
+    │   ├── requireAuth.js       # Validates Supabase JWT
+    │   ├── requireAdmin.js      # Checks is_admin + x-admin-secret header
+    │   └── loginRateLimit.js    # Rate limiter
+    ├── server.js
+    └── supabase.js
 ```
 
-## Routing
+---
 
-- `/` - Home page with featured jobs
-- `/jobs` - All jobs listing
-- `/about` - About JobFinding
-- `/apply/:id` - Job application form
-- `/success` - Application confirmation page
-- `/admin` - Admin panel (password protected)
+## Database Schema
 
-## API Endpoints
+| Table         | Purpose                                                           |
+| ------------- | ----------------------------------------------------------------- |
+| jobs          | Job listings with full-text search vector                         |
+| applications  | Submitted applications with status tracking                       |
+| profiles      | User records, is_admin flag, auto-created on register via trigger |
+| user_profiles | Resume metadata (path, name, size)                                |
+| bookmarks     | Saved jobs per user                                               |
+| ai_usage      | Tracks Gemini API usage per user per day                          |
 
-**Public Endpoints:**
-- `GET /api/jobs` - Get all jobs
-- `GET /api/jobs/:id` - Get single job
+---
 
-**Admin Endpoints (require admin key):**
-- `POST /api/jobs` - Create new job
-- `DELETE /api/jobs/:id` - Delete job
+## Getting Started Locally
 
-## Notes
+### Prerequisites
 
-- The platform uses mock data by default (no database required)
-- Admin key verification is simple (production should use proper authentication)
-- Jobs are stored in memory and reset on server restart (use Supabase for persistence)
-- Responsive design works on all screen sizes
+- Node.js 18+
+- A Supabase project with the schema above
+- Google Gemini API key (free at aistudio.google.com)
 
-## Future Enhancements
+### Backend
 
-- Supabase database integration for job persistence
-- User authentication and profiles
-- Application tracking system
-- Email notifications
-- Advanced filtering and sorting
-- Job recommendations based on user skills
-- Analytics dashboard
+```bash
+cd backend
+npm install
+```
+
+Create `backend/.env`:
+
+```
+SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_ROLE=your_service_role_key
+ADMIN_EMAIL=youremail@example.com
+ADMIN_SECRET=your_long_random_secret
+GEMINI_API_KEY=your_gemini_key
+PORT=5000
+```
+
+```bash
+node server.js
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+Create `frontend/.env`:
+
+```
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_anon_key
+```
+
+```bash
+npm run dev
+```
+
+App runs at http://localhost:5173 — API calls proxied to http://localhost:5000.
+
+---
+
+## Deployment
+
+| Service  | Platform | Config                                                                         |
+| -------- | -------- | ------------------------------------------------------------------------------ |
+| Frontend | Vercel   | Root dir: frontend, add VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY             |
+| Backend  | Render   | Root dir: backend, start: node server.js, add all backend env vars, PORT=10000 |
+| Database | Supabase | Already hosted                                                                 |
+
+The `frontend/vercel.json` rewrite rule forwards all `/api/*` traffic to the Render backend. No code changes needed between local and production.
+
+---
+
+## API Routes
+
+| Method | Route                        | Auth   | Description                               |
+| ------ | ---------------------------- | ------ | ----------------------------------------- |
+| GET    | /api/jobs                    | Public | List jobs with search, filter, pagination |
+| GET    | /api/jobs/:id                | Public | Single job details                        |
+| POST   | /api/jobs                    | Admin  | Create job listing                        |
+| PUT    | /api/jobs/:id                | Admin  | Update job listing                        |
+| DELETE | /api/jobs/:id                | Admin  | Delete job listing                        |
+| POST   | /api/apply                   | User   | Submit application                        |
+| GET    | /api/applications/mine       | User   | Current user's applications               |
+| GET    | /api/applications            | Admin  | All applications                          |
+| PUT    | /api/applications/:id/status | Admin  | Update application status                 |
+| DELETE | /api/applications/:id        | Admin  | Delete application                        |
+| PUT    | /api/applications/:id/hide   | User   | Hide from own dashboard                   |
+| POST   | /api/admin/check             | User   | Verify admin credentials                  |
+| GET    | /api/admin/users             | Admin  | List all registered users                 |
+| GET    | /api/admin/analytics         | Admin  | Application analytics data                |
+| POST   | /api/ai/cover-letter         | User   | Generate cover letter via Gemini          |
+
+---
+
+## Environment Variables Reference
+
+**Backend (Render)**
+| Variable | Description |
+|---|---|
+| SUPABASE_URL | Supabase project URL |
+| SUPABASE_SERVICE_ROLE | Supabase service role secret key |
+| ADMIN_EMAIL | Email address of the admin account |
+| ADMIN_SECRET | Secret string required for admin login |
+| GEMINI_API_KEY | Google Gemini API key |
+| PORT | 10000 (Render) or 5000 (local) |
+
+**Frontend (Vercel)**
+| Variable | Description |
+|---|---|
+| VITE_SUPABASE_URL | Supabase project URL |
+| VITE_SUPABASE_ANON_KEY | Supabase anon public key |
+
+---
+
+## Author
+
+Built by Junaid
+GitHub: https://github.com/junaid-2005
