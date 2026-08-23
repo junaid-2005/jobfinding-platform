@@ -9,7 +9,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-// Replace this with your real email address
 const ADMIN_EMAIL = "syedjunaid2525@gmail.com";
 
 const HOW_IT_WORKS = [
@@ -47,9 +46,9 @@ const FEATURES = [
     desc: "Full Time, Part Time, Remote, and Internship listings are all supported.",
   },
   {
-    icon: Mail,
-    title: "Email Notifications",
-    desc: "Applicants receive professional email updates when their application status changes.",
+    icon: ClipboardList,
+    title: "Real-Time Status Tracking",
+    desc: "Applicants track their application status in real time through their personal dashboard. No emails needed.",
   },
 ];
 
