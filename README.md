@@ -3,7 +3,9 @@
 A production-ready, full-stack job board application built with React, Node.js, Express, and Supabase. Features a complete job seeker experience, a secure role-based admin panel, AI-powered cover letter generation, PDF resume management, and real-time application tracking — fully deployed on Vercel and Render.
 
 Live Demo: https://jobfinding-platform.vercel.app
+
 Backend API: https://jobfinding-platform.onrender.com
+
 GitHub: https://github.com/junaid-2005/jobfinding-platform
 
 ---
