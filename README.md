@@ -1,6 +1,10 @@
-# JobFinding — Full-Stack Job Board Platform
+# JobFinding Platform
 
-A production-ready, full-stack job board application built with React, Node.js, Express, and Supabase. Features a complete job seeker experience, a secure admin panel, AI-powered cover letter generation, resume management, and real-time application tracking — all hosted for free.
+A production-ready, full-stack job board application built with React, Node.js, Express, and Supabase. Features a complete job seeker experience, a secure role-based admin panel, AI-powered cover letter generation, PDF resume management, and real-time application tracking — fully deployed on Vercel and Render.
+
+Live Demo: https://jobfinding-platform.vercel.app
+Backend API: https://jobfinding-platform.onrender.com
+GitHub: https://github.com/junaid-2005/jobfinding-platform
 
 ---
 
@@ -9,70 +13,76 @@ A production-ready, full-stack job board application built with React, Node.js, 
 **Frontend**
 
 - React 18 + Vite
-- Framer Motion (animations + splash screen)
-- Lucide React (icons)
-- Recharts (admin analytics)
+- Framer Motion
+- Lucide React
+- Recharts
 - React Router v6
+- Plain CSS with custom design system
 
 **Backend**
 
 - Node.js + Express (ES modules)
-- Supabase JS client (service role)
-- express-rate-limit (login protection)
+- Supabase JS client with service role key
+- express-rate-limit
 
-**Database & Auth**
+**Database and Auth**
 
 - Supabase (PostgreSQL)
-- Supabase Auth (email/password)
+- Supabase Auth (email and password)
 - Supabase Storage (PDF resume uploads)
-- Full-text search via PostgreSQL tsvector
+- PostgreSQL full-text search via tsvector generated columns
 
 **AI**
 
-- Google Gemini API (gemini-3.1-flash)
-- 3 AI uses per user per 24 hours, tracked in database
+- Google Gemini API
+- 3 AI-generated cover letters per user per 24 hours
+- Usage tracked in dedicated PostgreSQL table
 
 **Deployment**
 
 - Frontend: Vercel
 - Backend: Render
-- Database: Supabase (always-on free tier)
+- Database: Supabase
 
 ---
 
 ## Features
 
-### Job Seekers
+### For Job Seekers
 
 - Browse, search, and filter job listings by title, location, and employment type
 - Bookmark jobs to a personal saved list
-- Upload a PDF resume once — automatically reused on all future applications
-- Apply to jobs with a custom cover letter
-- Generate a professional cover letter instantly using Gemini AI (3/day)
+- Upload a PDF resume once and reuse it across all future applications
+- Apply to jobs with a written or AI-generated cover letter
+- Generate a professional cover letter using Gemini AI in seconds
 - Track every application status in real time on a personal dashboard
-- See status changes (Pending / Reviewed / Accepted / Rejected) without refreshing
+- Status updates (Pending, Reviewed, Accepted, Rejected) visible immediately
 
-### Employers
+### For Employers
 
-- Contact the admin to post a role
+- Contact the admin by email to request a job listing
 - All listings are manually reviewed before going live
+- No self-serve portal — every posting is verified
 
-### Admin Panel (secure, role-based)
+### Admin Panel
 
 - Post, edit, and delete job listings
-- View all applications with applicant details and resume links
+- View all applications with full applicant details and resume links
 - Accept, reject, or mark applications as reviewed
-- Leave internal admin notes on applications
-- Manage registered users via the profiles table
-- Analytics dashboard: application volume, status breakdown, top jobs by applicants (Recharts)
+- Leave internal notes on any application
+- View all registered users
+- Analytics dashboard showing application volume, status breakdown, and top jobs by applicants
 
-### Security
+---
 
-- JWT-based auth via Supabase — every protected route verified server-side
-- Admin access requires matching email + secret header checked against database is_admin flag
-- Admin secret stored in React ref (never localStorage), sent as x-admin-secret header
-- Rate limiting on admin check endpoint (10 attempts / 15 min per IP)
-- Service role key only on backend, never exposed to browser
+## Security
+
+- JWT-based authentication via Supabase on every protected route
+- Triple-layer admin verification: JWT token validation, admin secret header check, and database is_admin flag
+- Admin secret stored in React ref only, never in localStorage or sessionStorage
+- Rate limiting on admin check endpoint: 10 attempts per 15 minutes per IP
+- Supabase service role key used only on the backend, never exposed to the browser
+- Application ownership verified server-side before any hide or delete operation
 
 ---
 
@@ -82,21 +92,41 @@ A production-ready, full-stack job board application built with React, Node.js, 
 project/
 ├── frontend/
 │   ├── src/
-│   │   ├── components/     # Navbar, Footer, JobCard, SearchBar, SkeletonCard, SplashScreen
-│   │   ├── pages/          # Home, Jobs, JobDetails, Apply, Login, Register, Dashboard, Profile, Admin, ForEmployers, About, Success
-│   │   ├── AuthContext.jsx # Auth state, isAdmin, getAuthHeaders, adminSecretRef
-│   │   ├── ThemeContext.jsx
-│   │   ├── supabaseClient.js
+│   │   ├── assets/
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── Hero.jsx
+│   │   │   ├── JobCard.jsx
+│   │   │   ├── SearchBar.jsx
+│   │   │   ├── SkeletonCard.jsx
+│   │   │   └── SplashScreen.jsx
+│   │   ├── pages/
+│   │   │   ├── Home.jsx
+│   │   │   ├── Jobs.jsx
+│   │   │   ├── JobDetails.jsx
+│   │   │   ├── Apply.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── Register.jsx
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── Profile.jsx
+│   │   │   ├── Admin.jsx
+│   │   │   ├── ForEmployers.jsx
+│   │   │   ├── About.jsx
+│   │   │   └── Success.jsx
 │   │   ├── App.jsx
 │   │   ├── main.jsx
-│   │   └── index.css
-│   ├── vercel.json         # Rewrites /api/* to Render backend
-│   └── vite.config.js      # Local proxy for /api/*
+│   │   ├── index.css
+│   │   ├── AuthContext.jsx
+│   │   ├── ThemeContext.jsx
+│   │   └── supabaseClient.js
+│   ├── vercel.json
+│   └── vite.config.js
 └── backend/
     ├── middleware/
-    │   ├── requireAuth.js       # Validates Supabase JWT
-    │   ├── requireAdmin.js      # Checks is_admin + x-admin-secret header
-    │   └── loginRateLimit.js    # Rate limiter
+    │   ├── requireAuth.js
+    │   ├── requireAdmin.js
+    │   └── loginRateLimit.js
     ├── server.js
     └── supabase.js
 ```
@@ -105,40 +135,40 @@ project/
 
 ## Database Schema
 
-| Table         | Purpose                                                           |
-| ------------- | ----------------------------------------------------------------- |
-| jobs          | Job listings with full-text search vector                         |
-| applications  | Submitted applications with status tracking                       |
-| profiles      | User records, is_admin flag, auto-created on register via trigger |
-| user_profiles | Resume metadata (path, name, size)                                |
-| bookmarks     | Saved jobs per user                                               |
-| ai_usage      | Tracks Gemini API usage per user per day                          |
+| Table         | Purpose                                                                   |
+| ------------- | ------------------------------------------------------------------------- |
+| jobs          | Job listings with full-text search vector                                 |
+| applications  | Submitted applications with status and admin note                         |
+| profiles      | User records with is_admin flag, auto-created on registration via trigger |
+| user_profiles | Resume metadata per user                                                  |
+| bookmarks     | Saved jobs per user                                                       |
+| ai_usage      | Gemini API usage tracking per user per day                                |
 
 ---
 
-## Getting Started Locally
+## Local Development
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18 or higher
 - A Supabase project with the schema above
-- Google Gemini API key (free at aistudio.google.com)
+- Google Gemini API key from aistudio.google.com
 
-### Backend
+### Backend Setup
 
 ```bash
 cd backend
 npm install
 ```
 
-Create `backend/.env`:
+Create backend/.env:
 
 ```
-SUPABASE_URL=your_supabase_url
-SUPABASE_SERVICE_ROLE=your_service_role_key
-ADMIN_EMAIL=youremail@example.com
-ADMIN_SECRET=your_long_random_secret
-GEMINI_API_KEY=your_gemini_key
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_SERVICE_ROLE=your_service_role_secret_key
+ADMIN_EMAIL=your_admin_email
+ADMIN_SECRET=your_chosen_secret_string
+GEMINI_API_KEY=your_gemini_api_key
 PORT=5000
 ```
 
@@ -146,83 +176,94 @@ PORT=5000
 node server.js
 ```
 
-### Frontend
+### Frontend Setup
 
 ```bash
 cd frontend
 npm install
 ```
 
-Create `frontend/.env`:
+Create frontend/.env:
 
 ```
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_anon_key
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
 ```bash
 npm run dev
 ```
 
-App runs at http://localhost:5173 — API calls proxied to http://localhost:5000.
+Frontend runs at http://localhost:5173. API calls are proxied to http://localhost:5000 via the Vite proxy in vite.config.js.
 
 ---
 
 ## Deployment
 
-| Service  | Platform | Config                                                                         |
-| -------- | -------- | ------------------------------------------------------------------------------ |
-| Frontend | Vercel   | Root dir: frontend, add VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY             |
-| Backend  | Render   | Root dir: backend, start: node server.js, add all backend env vars, PORT=10000 |
-| Database | Supabase | Already hosted                                                                 |
+| Service  | Platform | Configuration                                                                                                     |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| Frontend | Vercel   | Root directory: frontend. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as environment variables.              |
+| Backend  | Render   | Root directory: backend. Start command: node server.js. Add all backend environment variables. Set PORT to 10000. |
+| Database | Supabase | No deployment needed. Already hosted.                                                                             |
 
-The `frontend/vercel.json` rewrite rule forwards all `/api/*` traffic to the Render backend. No code changes needed between local and production.
+The frontend/vercel.json rewrite rule forwards all /api/\* requests to the Render backend. No code changes are needed between local development and production.
 
 ---
 
-## API Routes
+## API Reference
 
-| Method | Route                        | Auth   | Description                               |
-| ------ | ---------------------------- | ------ | ----------------------------------------- |
-| GET    | /api/jobs                    | Public | List jobs with search, filter, pagination |
-| GET    | /api/jobs/:id                | Public | Single job details                        |
-| POST   | /api/jobs                    | Admin  | Create job listing                        |
-| PUT    | /api/jobs/:id                | Admin  | Update job listing                        |
-| DELETE | /api/jobs/:id                | Admin  | Delete job listing                        |
-| POST   | /api/apply                   | User   | Submit application                        |
-| GET    | /api/applications/mine       | User   | Current user's applications               |
-| GET    | /api/applications            | Admin  | All applications                          |
-| PUT    | /api/applications/:id/status | Admin  | Update application status                 |
-| DELETE | /api/applications/:id        | Admin  | Delete application                        |
-| PUT    | /api/applications/:id/hide   | User   | Hide from own dashboard                   |
-| POST   | /api/admin/check             | User   | Verify admin credentials                  |
-| GET    | /api/admin/users             | Admin  | List all registered users                 |
-| GET    | /api/admin/analytics         | Admin  | Application analytics data                |
-| POST   | /api/ai/cover-letter         | User   | Generate cover letter via Gemini          |
+| Method | Route                        | Auth   | Description                                   |
+| ------ | ---------------------------- | ------ | --------------------------------------------- |
+| GET    | /api/jobs                    | Public | List jobs with search, filter, and pagination |
+| GET    | /api/jobs/:id                | Public | Single job details                            |
+| POST   | /api/jobs                    | Admin  | Create a job listing                          |
+| PUT    | /api/jobs/:id                | Admin  | Update a job listing                          |
+| DELETE | /api/jobs/:id                | Admin  | Delete a job listing                          |
+| POST   | /api/apply                   | User   | Submit a job application                      |
+| GET    | /api/applications/mine       | User   | Current user's own applications               |
+| GET    | /api/applications            | Admin  | All applications across all users             |
+| PUT    | /api/applications/:id/status | Admin  | Update application status                     |
+| DELETE | /api/applications/:id        | Admin  | Permanently delete an application             |
+| PUT    | /api/applications/:id/hide   | User   | Hide application from own dashboard           |
+| POST   | /api/admin/check             | User   | Verify admin credentials                      |
+| GET    | /api/admin/users             | Admin  | List all registered users                     |
+| GET    | /api/admin/analytics         | Admin  | Application analytics data                    |
+| POST   | /api/ai/cover-letter         | User   | Generate cover letter via Gemini API          |
 
 ---
 
 ## Environment Variables Reference
 
-**Backend (Render)**
-| Variable | Description |
-|---|---|
-| SUPABASE_URL | Supabase project URL |
-| SUPABASE_SERVICE_ROLE | Supabase service role secret key |
-| ADMIN_EMAIL | Email address of the admin account |
-| ADMIN_SECRET | Secret string required for admin login |
-| GEMINI_API_KEY | Google Gemini API key |
-| PORT | 10000 (Render) or 5000 (local) |
+### Backend
 
-**Frontend (Vercel)**
-| Variable | Description |
-|---|---|
-| VITE_SUPABASE_URL | Supabase project URL |
+| Variable              | Description                           |
+| --------------------- | ------------------------------------- |
+| SUPABASE_URL          | Supabase project URL                  |
+| SUPABASE_SERVICE_ROLE | Supabase service role secret key      |
+| ADMIN_EMAIL           | Email address of the admin account    |
+| ADMIN_SECRET          | Secret string required at admin login |
+| GEMINI_API_KEY        | Google Gemini API key                 |
+| PORT                  | 10000 on Render, 5000 locally         |
+
+### Frontend
+
+| Variable               | Description              |
+| ---------------------- | ------------------------ |
+| VITE_SUPABASE_URL      | Supabase project URL     |
 | VITE_SUPABASE_ANON_KEY | Supabase anon public key |
+
+---
+
+## Known Limitations
+
+- The admin panel button disappears on page refresh. This is because isAdmin is stored in React state which resets on refresh. The fix is to persist the state in sessionStorage or re-run the admin check on mount when a valid session exists. This will be addressed in a future update.
+- The Render free tier sleeps after 15 minutes of inactivity. The first request after sleep takes up to 30 seconds. Subsequent requests are fast.
 
 ---
 
 ## Author
 
-Built by Junaid
+Syed Junaid
 GitHub: https://github.com/junaid-2005
+LinkedIn: https://www.linkedin.com/in/junaidsyed2525
+Email: syedjunaid2525@gmail.com

@@ -157,7 +157,7 @@ export default function Home() {
               "Free to apply",
               "PDF resume upload",
               "AI cover letters",
-              "Email notifications",
+              "Real-time tracking",
             ].map((t) => (
               <span key={t} className="home-hero__trust-item">
                 <CheckCircle size={13} /> {t}
