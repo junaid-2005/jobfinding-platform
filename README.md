@@ -1,271 +1,99 @@
 # JobFinding Platform
 
-A production-ready, full-stack job board application built with React, Node.js, Express, and Supabase. Features a complete job seeker experience, a secure role-based admin panel, AI-powered cover letter generation, PDF resume management, and real-time application tracking — fully deployed on Vercel and Render.
+A full-stack job board: browse and search jobs, apply with a PDF resume, track applications, and generate an AI cover letter. A secured admin panel manages jobs and applicants.
 
-Live Demo: https://jobfinding-platform.vercel.app
+**Live demo:** https://jobfinding-platform.vercel.app &nbsp;|&nbsp; **API:** https://jobfinding-platform.onrender.com
 
-Backend API: https://jobfinding-platform.onrender.com
+**Stack:** React 19, Vite, React Router 7, Recharts, Framer Motion (frontend) · Node.js, Express 5 (backend) · Supabase (PostgreSQL, Auth, Storage) · Google Gemini API
 
-GitHub: https://github.com/junaid-2005/jobfinding-platform
+## Architecture
 
----
+```mermaid
+flowchart LR
+  B[React app on Vercel] -->|/api/* rewrite| A[Express API on Render]
+  B -->|login, bookmarks, own resume| S[(Supabase Auth, Postgres, Storage)]
+  A -->|service role| S
+  A -->|cover letters| G[Gemini API]
+```
 
-## Tech Stack
-
-**Frontend**
-
-- React 18 + Vite
-- Framer Motion
-- Lucide React
-- Recharts
-- React Router v6
-- Plain CSS with custom design system
-
-**Backend**
-
-- Node.js + Express (ES modules)
-- Supabase JS client with service role key
-- express-rate-limit
-
-**Database and Auth**
-
-- Supabase (PostgreSQL)
-- Supabase Auth (email and password)
-- Supabase Storage (PDF resume uploads)
-- PostgreSQL full-text search via tsvector generated columns
-
-**AI**
-
-- Google Gemini API
-- 3 AI-generated cover letters per user per 24 hours
-- Usage tracked in dedicated PostgreSQL table
-
-**Deployment**
-
-- Frontend: Vercel
-- Backend: Render
-- Database: Supabase
-
----
+The browser only reads data it owns. **Every write goes through the API**, which verifies the login token, validates input, and uses the service-role key, which never leaves the server.
 
 ## Features
 
-### For Job Seekers
+- Server-side pagination, full-text search (Postgres `tsvector` + GIN index), type and location filters
+- Apply with a PDF resume: one application per user per job, enforced by a unique database index
+- Application tracking: Pending, Reviewed, Accepted, Rejected, with admin feedback visible to the applicant
+- AI cover letters: 3 per user per rolling 24 hours, reserved atomically in Postgres
+- Bookmarks, saved resume, applicant dashboard
+- Admin panel: job CRUD, applicant review with signed resume links, analytics charts
 
-- Browse, search, and filter job listings by title, location, and employment type
-- Bookmark jobs to a personal saved list
-- Upload a PDF resume once and reuse it across all future applications
-- Apply to jobs with a written or AI-generated cover letter
-- Generate a professional cover letter using Gemini AI in seconds
-- Track every application status in real time on a personal dashboard
-- Status updates (Pending, Reviewed, Accepted, Rejected) visible immediately
+## Security model
 
-### For Employers
+| Concern | How it is handled |
+| --- | --- |
+| Who can write data | Browser roles have **no** INSERT/UPDATE/DELETE on `applications`, `jobs`, `profiles` or `ai_usage`; only the backend writes |
+| Applicant tampering | Status, job title and email come from the database and verified token, never the request body |
+| Admin access | Needs **both** a signed admin session token (HMAC, bound to the user, expires in 8 h) **and** `is_admin = true` in the database, checked on every request. With no `ADMIN_SECRET` set, admin is disabled (fails closed) |
+| Admin session | Server exchanges the secret for a token; the browser stores only the token (sessionStorage), so a refresh keeps the session and the secret is never stored |
+| Brute force | Admin attempts limited to 10 / 15 min **per account** (not per IP, so one user cannot lock out another) |
+| Resumes | Private bucket, 5 MB PDF only, owner-only read policy; admins open a 60-second signed link generated server-side |
+| AI cost abuse | Atomic daily quota; fails closed if the quota check errors; failed AI calls are refunded |
+| Input | Zod validation on every route, capped page sizes, LIKE wildcards escaped, prompt inputs stripped of control characters |
+| Transport and errors | `helmet`, CORS allow-list, 50 KB JSON limit, production errors never leak database details |
 
-- Contact the admin by email to request a job listing
-- All listings are manually reviewed before going live
-- No self-serve portal — every posting is verified
+## API
 
-### Admin Panel
+| Method | Route | Access |
+| --- | --- | --- |
+| GET | `/api/jobs?page=&limit=&search=&type=&location=` | public (limit 1-100) |
+| GET | `/api/jobs/:id` | public |
+| POST / PUT / DELETE | `/api/jobs`, `/api/jobs/:id` | admin |
+| POST | `/api/apply` | logged in |
+| GET | `/api/applications/mine` | logged in |
+| PUT | `/api/applications/:id/hide` | owner |
+| GET | `/api/applications?page=&limit=` | admin |
+| PUT / DELETE | `/api/applications/:id/status`, `/api/applications/:id` | admin |
+| GET | `/api/applications/:id/resume` | admin (signed link) |
+| POST | `/api/ai/cover-letter` | logged in |
+| POST | `/api/admin/check` | logged in (returns admin session token) |
+| GET | `/api/admin/status`, `/users`, `/analytics` | admin |
+| GET | `/health` | public |
 
-- Post, edit, and delete job listings
-- View all applications with full applicant details and resume links
-- Accept, reject, or mark applications as reviewed
-- Leave internal notes on any application
-- View all registered users
-- Analytics dashboard showing application volume, status breakdown, and top jobs by applicants
+Errors are JSON: `{ "error": "message", "code": "duplicate" }` with proper status codes (400, 401, 403, 404, 409, 413, 429, 502, 503).
 
----
+## Run locally
 
-## Security
-
-- JWT-based authentication via Supabase on every protected route
-- Triple-layer admin verification: JWT token validation, admin secret header check, and database is_admin flag
-- Admin secret stored in React ref only, never in localStorage or sessionStorage
-- Rate limiting on admin check endpoint: 10 attempts per 15 minutes per IP
-- Supabase service role key used only on the backend, never exposed to the browser
-- Application ownership verified server-side before any hide or delete operation
-
----
-
-## Project Structure
-
-```
-project/
-├── frontend/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   ├── Navbar.jsx
-│   │   │   ├── Footer.jsx
-│   │   │   ├── Hero.jsx
-│   │   │   ├── JobCard.jsx
-│   │   │   ├── SearchBar.jsx
-│   │   │   ├── SkeletonCard.jsx
-│   │   │   └── SplashScreen.jsx
-│   │   ├── pages/
-│   │   │   ├── Home.jsx
-│   │   │   ├── Jobs.jsx
-│   │   │   ├── JobDetails.jsx
-│   │   │   ├── Apply.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Register.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Profile.jsx
-│   │   │   ├── Admin.jsx
-│   │   │   ├── ForEmployers.jsx
-│   │   │   ├── About.jsx
-│   │   │   └── Success.jsx
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   ├── index.css
-│   │   ├── AuthContext.jsx
-│   │   ├── ThemeContext.jsx
-│   │   └── supabaseClient.js
-│   ├── vercel.json
-│   └── vite.config.js
-└── backend/
-    ├── middleware/
-    │   ├── requireAuth.js
-    │   ├── requireAdmin.js
-    │   └── loginRateLimit.js
-    ├── server.js
-    └── supabase.js
-```
-
----
-
-## Database Schema
-
-| Table         | Purpose                                                                   |
-| ------------- | ------------------------------------------------------------------------- |
-| jobs          | Job listings with full-text search vector                                 |
-| applications  | Submitted applications with status and admin note                         |
-| profiles      | User records with is_admin flag, auto-created on registration via trigger |
-| user_profiles | Resume metadata per user                                                  |
-| bookmarks     | Saved jobs per user                                                       |
-| ai_usage      | Gemini API usage tracking per user per day                                |
-
----
-
-## Local Development
-
-### Prerequisites
-
-- Node.js 18 or higher
-- A Supabase project with the schema above
-- Google Gemini API key from aistudio.google.com
-
-### Backend Setup
+Node 20+ required.
 
 ```bash
+# 1. Database: run backend/sql/001_upgrade.sql in the Supabase SQL Editor
+# 2. Backend
 cd backend
+cp .env.example .env     # fill in SUPABASE_URL, SUPABASE_SERVICE_ROLE, ADMIN_SECRET, GEMINI_API_KEY
 npm install
-```
-
-Create backend/.env:
-
-```
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_SERVICE_ROLE=your_service_role_secret_key
-ADMIN_EMAIL=your_admin_email
-ADMIN_SECRET=your_chosen_secret_string
-GEMINI_API_KEY=your_gemini_api_key
-PORT=5000
-```
-
-```bash
-node server.js
-```
-
-### Frontend Setup
-
-```bash
+npm run dev
+# 3. Frontend (new terminal)
 cd frontend
+cp .env.example .env     # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
 npm install
-```
-
-Create frontend/.env:
-
-```
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-```bash
 npm run dev
 ```
 
-Frontend runs at http://localhost:5173. API calls are proxied to http://localhost:5000 via the Vite proxy in vite.config.js.
+After the new backend and frontend are deployed, run `backend/sql/002_private_resumes.sql` to make the resume bucket private.
 
----
+To make a user an admin, set `profiles.is_admin = true` for them in the Supabase SQL Editor, then log in with the `ADMIN_SECRET`.
 
-## Deployment
+## Tests
 
-| Service  | Platform | Configuration                                                                                                     |
-| -------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| Frontend | Vercel   | Root directory: frontend. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as environment variables.              |
-| Backend  | Render   | Root directory: backend. Start command: node server.js. Add all backend environment variables. Set PORT to 10000. |
-| Database | Supabase | No deployment needed. Already hosted.                                                                             |
+```bash
+cd backend && npm test
+```
 
-The frontend/vercel.json rewrite rule forwards all /api/\* requests to the Render backend. No code changes are needed between local development and production.
+77 tests covering pagination limits, search and filters, the admin token (tampering, expiry, wrong user), admin access rules, application validation and spoofing, duplicate and simultaneous applications, resume ownership, the AI quota (limit, parallel requests, fail-closed, refunds), per-account rate limiting, CORS and security headers. Tests run against an in-memory Supabase stand-in. The SQL migrations were run against a real PostgreSQL 16 and checked with 20 concurrent connections.
 
----
+## Known limitations
 
-## API Reference
-
-| Method | Route                        | Auth   | Description                                   |
-| ------ | ---------------------------- | ------ | --------------------------------------------- |
-| GET    | /api/jobs                    | Public | List jobs with search, filter, and pagination |
-| GET    | /api/jobs/:id                | Public | Single job details                            |
-| POST   | /api/jobs                    | Admin  | Create a job listing                          |
-| PUT    | /api/jobs/:id                | Admin  | Update a job listing                          |
-| DELETE | /api/jobs/:id                | Admin  | Delete a job listing                          |
-| POST   | /api/apply                   | User   | Submit a job application                      |
-| GET    | /api/applications/mine       | User   | Current user's own applications               |
-| GET    | /api/applications            | Admin  | All applications across all users             |
-| PUT    | /api/applications/:id/status | Admin  | Update application status                     |
-| DELETE | /api/applications/:id        | Admin  | Permanently delete an application             |
-| PUT    | /api/applications/:id/hide   | User   | Hide application from own dashboard           |
-| POST   | /api/admin/check             | User   | Verify admin credentials                      |
-| GET    | /api/admin/users             | Admin  | List all registered users                     |
-| GET    | /api/admin/analytics         | Admin  | Application analytics data                    |
-| POST   | /api/ai/cover-letter         | User   | Generate cover letter via Gemini API          |
-
----
-
-## Environment Variables Reference
-
-### Backend
-
-| Variable              | Description                           |
-| --------------------- | ------------------------------------- |
-| SUPABASE_URL          | Supabase project URL                  |
-| SUPABASE_SERVICE_ROLE | Supabase service role secret key      |
-| ADMIN_EMAIL           | Email address of the admin account    |
-| ADMIN_SECRET          | Secret string required at admin login |
-| GEMINI_API_KEY        | Google Gemini API key                 |
-| PORT                  | 10000 on Render, 5000 locally         |
-
-### Frontend
-
-| Variable               | Description              |
-| ---------------------- | ------------------------ |
-| VITE_SUPABASE_URL      | Supabase project URL     |
-| VITE_SUPABASE_ANON_KEY | Supabase anon public key |
-
----
-
-## Known Limitations
-
-- The admin panel button disappears on page refresh. This is because isAdmin is stored in React state which resets on refresh. The fix is to persist the state in sessionStorage or re-run the admin check on mount when a valid session exists. This will be addressed in a future update.
-- The Render free tier sleeps after 15 minutes of inactivity. The first request after sleep takes up to 30 seconds. Subsequent requests are fast.
-
----
-
-## Author
-
-Syed Junaid
-GitHub: https://github.com/junaid-2005
-LinkedIn: https://www.linkedin.com/in/junaidsyed2525
-Email: syedjunaid2525@gmail.com
+- Resume storage keeps one file per user (`{user_id}/resume.pdf`), so a new upload replaces the file all of that user's earlier applications point to.
+- Admin application and user lists return up to 200 rows per request (paged by the API; the admin UI shows the first page).
+- Free-tier hosting: the API sleeps when idle, so the first request can take about a minute.
+- Admin accounts are granted by SQL, not through the UI.
