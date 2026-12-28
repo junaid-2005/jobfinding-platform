@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../AuthContext";
+import { openApplicationResume } from "../lib/resume";
 import {
   X,
   Eye,
@@ -242,12 +243,15 @@ export default function Admin() {
           body: JSON.stringify({ status: pendingStatus, admin_note: noteText }),
         },
       );
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Failed to update status");
+      }
       showMsg(`Status updated to ${pendingStatus}`);
       setNoteModal(null);
       fetchApplications();
-    } catch {
-      showMsg("Failed to update status");
+    } catch (err) {
+      showMsg(err.message || "Failed to update status");
     } finally {
       setUpdatingId(null);
     }
@@ -266,6 +270,14 @@ export default function Admin() {
       showMsg("Failed to delete");
     }
   };
+
+  // Mirrors the server rules (the server enforces them; this only explains them).
+  const reviewBlockReason = (app) =>
+    app.user_id === user?.id
+      ? "You cannot review your own application"
+      : app.status === "Accepted" || app.status === "Rejected"
+        ? `Already ${app.status}: a final decision cannot be changed`
+        : "";
 
   const filteredJobs =
     filterType === "All"
@@ -668,13 +680,15 @@ export default function Admin() {
                         </span>
                       </div>
 
-                      {app.resume_url && (
+                      {(app.resume_path || app.resume_url) && (
                         <div className="admin-app-row">
                           <span className="admin-app-label">Resume</span>
                           <a
-                            href={app.resume_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              openApplicationResume(app.id, getAuthHeaders);
+                            }}
                             className="admin-resume-link"
                           >
                             <ExternalLink
@@ -739,7 +753,8 @@ export default function Admin() {
                             (app.status === "Reviewed" ? " active" : "")
                           }
                           onClick={() => openNoteModal(app, "Reviewed")}
-                          disabled={updatingId === app.id}
+                          disabled={updatingId === app.id || !!reviewBlockReason(app)}
+                          title={reviewBlockReason(app)}
                         >
                           <Eye size={12} style={{ marginRight: "0.22rem" }} />{" "}
                           Reviewed
@@ -750,7 +765,8 @@ export default function Admin() {
                             (app.status === "Accepted" ? " active" : "")
                           }
                           onClick={() => openNoteModal(app, "Accepted")}
-                          disabled={updatingId === app.id}
+                          disabled={updatingId === app.id || !!reviewBlockReason(app)}
+                          title={reviewBlockReason(app)}
                         >
                           <UserCheck
                             size={12}
@@ -764,7 +780,8 @@ export default function Admin() {
                             (app.status === "Rejected" ? " active" : "")
                           }
                           onClick={() => openNoteModal(app, "Rejected")}
-                          disabled={updatingId === app.id}
+                          disabled={updatingId === app.id || !!reviewBlockReason(app)}
+                          title={reviewBlockReason(app)}
                         >
                           <UserX size={12} style={{ marginRight: "0.22rem" }} />{" "}
                           Reject

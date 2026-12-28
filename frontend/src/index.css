@@ -3479,9 +3479,9 @@ textarea.form-group textarea {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--border-color);
   border-radius: 1.25rem;
-  background: #ffffff;
+  background: var(--surface-elevated);
   box-shadow: 0 24px 80px rgba(15, 23, 42, 0.16);
 }
 
@@ -3492,7 +3492,7 @@ textarea.form-group textarea {
   gap: 1rem;
   padding: 1.75rem 2rem 1.25rem;
   border-bottom: 1px solid var(--border-color);
-  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  background: var(--surface-elevated);
 }
 
 .modal-header h3 {
@@ -3601,7 +3601,7 @@ textarea.form-group textarea {
   gap: 0.85rem;
   padding: 1rem 2rem 1.75rem;
   border-top: 1px solid var(--border-color);
-  background: #ffffff;
+  background: var(--surface-elevated);
 }
 
 .modal-cancel,
@@ -3624,7 +3624,7 @@ textarea.form-group textarea {
 
 .modal-cancel {
   border: 1px solid var(--border-color);
-  background: #ffffff;
+  background: var(--surface-elevated);
   color: var(--text-primary);
 }
 
@@ -5918,6 +5918,21 @@ textarea.form-group textarea {
   color: #fff;
   border-color: transparent;
   background: var(--accent);
+}
+
+/* Disabled = the server would refuse this action (own application, or final decision) */
+.admin-status-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.admin-status-btn:disabled:not(.active) {
+  color: var(--text-muted);
+  background: var(--bg-tertiary);
+  filter: grayscale(1);
+}
+.admin-status-btn.active:disabled {
+  opacity: 0.85; /* the current decision stays visible and coloured */
 }
 
 .btn-accept.active {

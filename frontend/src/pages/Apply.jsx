@@ -106,9 +106,6 @@ export default function Apply() {
         });
       if (upErr) throw upErr;
       setUploadPct(80);
-      const { data: urlData } = supabase.storage
-        .from("resumes")
-        .getPublicUrl(filePath);
       await supabase.from("user_profiles").upsert(
         {
           user_id: user.id,
@@ -121,18 +118,10 @@ export default function Apply() {
       );
       setUploadPct(100);
       setSavedResume({ resume_path: filePath, resume_name: resumeFile.name });
-      return { url: urlData.publicUrl, path: filePath };
+      return { path: filePath };
     } finally {
       setUploading(false);
     }
-  };
-
-  const getSavedUrl = () => {
-    if (!savedResume?.resume_path) return "";
-    const { data } = supabase.storage
-      .from("resumes")
-      .getPublicUrl(savedResume.resume_path);
-    return data.publicUrl;
   };
 
   // AI calls now send the real login token instead of a raw userId
@@ -189,14 +178,11 @@ export default function Apply() {
     }
     setSubmitting(true);
     try {
-      let resumeUrl = "",
-        resumePath = "";
+      let resumePath = "";
       if (!useExisting && resumeFile) {
         const up = await uploadResume();
-        resumeUrl = up.url;
         resumePath = up.path;
       } else {
-        resumeUrl = getSavedUrl();
         resumePath = savedResume.resume_path;
       }
 
@@ -209,9 +195,7 @@ export default function Apply() {
         },
         body: JSON.stringify({
           job_id: id,
-          job_title: job.title,
           name: name.trim(),
-          resume_url: resumeUrl,
           resume_path: resumePath,
           message: message.trim(),
         }),

@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom"
 import { motion } from "framer-motion"
 import { useAuth } from "../AuthContext"
 import { supabase } from "../supabaseClient"
+import { openOwnResume } from "../lib/resume"
 import {
   User, FileText, Upload, ExternalLink,
   RotateCcw, CheckCircle2, Loader2, X
@@ -39,12 +40,6 @@ export default function Profile() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const getResumeUrl = () => {
-    if (!profile?.resume_path) return ""
-    const { data } = supabase.storage.from("resumes").getPublicUrl(profile.resume_path)
-    return data.publicUrl
   }
 
   const validateFile = (file) => {
@@ -155,9 +150,11 @@ export default function Profile() {
 
               {/* FIXED HERE */}
               <a
-                href={getResumeUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault()
+                  openOwnResume(profile.resume_path)
+                }}
                 className="profile-resume-view-btn"
               >
                 <ExternalLink size={14} style={{ marginRight: "0.3rem" }} />

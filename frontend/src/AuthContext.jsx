@@ -3,32 +3,98 @@ import { supabase } from "./supabaseClient";
 
 const AuthContext = createContext(null);
 
+// The admin secret is typed once at login and exchanged for a signed,
+// short-lived session token. Only that token is kept (in sessionStorage, so it
+// is cleared when the tab closes). The raw secret is never stored, and a page
+// refresh no longer logs the admin out.
+const ADMIN_SESSION_KEY = "jf_admin_session";
+
+const readAdminToken = () => {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return null;
+    const { token, expiresAt } = JSON.parse(raw);
+    if (!token || !(expiresAt > Date.now())) {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      return null;
+    }
+    return token;
+  } catch {
+    return null;
+  }
+};
+
+const saveAdminToken = (token, expiresAt) => {
+  try {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ token, expiresAt }));
+  } catch {
+    /* storage unavailable: the admin session just won't survive a refresh */
+  }
+};
+
+const clearAdminToken = () => {
+  try {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+};
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  // The admin secret is stored only in memory (a ref, never in
-  // localStorage or state that gets serialised anywhere). It is
-  // sent as a header on every admin API call so the backend can
-  // re-verify it server-side on every single request.
-  const adminSecretRef = useRef(null);
+  const adminTokenRef = useRef(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data?.session?.user ?? null);
+    let cancelled = false;
+
+    // Ask the server whether the saved admin token is still valid.
+    // `loading` stays true until this finishes, so the admin page never
+    // redirects away while the session is being restored.
+    const restoreAdmin = async (session) => {
+      const saved = readAdminToken();
+      if (!saved || !session?.access_token) return false;
+      try {
+        const res = await fetch("/api/admin/status", {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "x-admin-token": saved,
+          },
+        });
+        if (res.ok) {
+          adminTokenRef.current = saved;
+          return true;
+        }
+        if (res.status === 401 || res.status === 403) clearAdminToken();
+      } catch {
+        /* network error: keep the token and treat as not admin for now */
+      }
+      return false;
+    };
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      const session = data?.session ?? null;
+      const admin = session ? await restoreAdmin(session) : false;
+      if (cancelled) return;
+      setUser(session?.user ?? null);
+      setIsAdmin(admin);
       setLoading(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_e, session) => {
-        setUser(session?.user ?? null);
-        if (!session?.user) {
-          setIsAdmin(false);
-          adminSecretRef.current = null;
-        }
-      },
-    );
-    return () => listener?.subscription.unsubscribe();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
+      setUser(session?.user ?? null);
+      if (!session?.user) {
+        setIsAdmin(false);
+        adminTokenRef.current = null;
+        clearAdminToken();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      listener?.subscription.unsubscribe();
+    };
   }, []);
 
   const getToken = async () => {
@@ -36,19 +102,15 @@ export function AuthProvider({ children }) {
     return data?.session?.access_token || null;
   };
 
-  // Returns headers for every backend request.
-  // Always includes Authorization (login token).
-  // Includes x-admin-secret when the admin is logged in.
+  // Headers for every backend request: the login token, plus the admin
+  // session token when this browser has an active admin session.
   const getAuthHeaders = async () => {
     const token = await getToken();
-    const headers = {
+    return {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(adminSecretRef.current
-        ? { "x-admin-secret": adminSecretRef.current }
-        : {}),
+      ...(adminTokenRef.current ? { "x-admin-token": adminTokenRef.current } : {}),
     };
-    return headers;
   };
 
   const validatePassword = (password) => {
@@ -72,15 +134,14 @@ export function AuthProvider({ children }) {
 
   const signOut = async () => {
     setIsAdmin(false);
-    adminSecretRef.current = null;
+    adminTokenRef.current = null;
+    clearAdminToken();
     return supabase.auth.signOut();
   };
 
-  // Called once after a successful Supabase login when the user
-  // typed an admin secret. Sends the secret to the backend for
-  // verification. If the backend confirms admin status, we store
-  // the secret in memory so every subsequent admin API call can
-  // include it as a header for re-verification server-side.
+  // Called once after login when the user typed an admin secret. The server
+  // checks the secret AND the database admin flag, then returns a signed
+  // session token that we keep instead of the secret.
   const checkAdminStatus = async (adminSecret) => {
     if (!adminSecret) return false;
     const token = await getToken();
@@ -91,20 +152,20 @@ export function AuthProvider({ children }) {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          "x-admin-secret": adminSecret,
         },
         body: JSON.stringify({ adminSecret }),
       });
       const data = await res.json();
-      if (data.isAdmin) {
-        adminSecretRef.current = adminSecret;
+      if (data.isAdmin && data.token) {
+        adminTokenRef.current = data.token;
+        saveAdminToken(data.token, data.expiresAt);
         setIsAdmin(true);
         return true;
-      } else {
-        adminSecretRef.current = null;
-        setIsAdmin(false);
-        return false;
       }
+      adminTokenRef.current = null;
+      clearAdminToken();
+      setIsAdmin(false);
+      return false;
     } catch {
       setIsAdmin(false);
       return false;

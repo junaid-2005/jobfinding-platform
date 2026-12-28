@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { supabase } from "../supabaseClient";
+import { openOwnResume } from "../lib/resume";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   PartyPopper,
@@ -72,14 +73,6 @@ export default function Dashboard() {
         .maybeSingle();
       setResume(data);
     } catch {}
-  };
-
-  const getResumeUrl = () => {
-    if (!resume?.resume_path) return "";
-    const { data } = supabase.storage
-      .from("resumes")
-      .getPublicUrl(resume.resume_path);
-    return data.publicUrl;
   };
 
   const formatSize = (bytes) => {
@@ -279,9 +272,11 @@ export default function Dashboard() {
                 </div>
               </div>
               <a
-                href={getResumeUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openOwnResume(resume.resume_path);
+                }}
                 className="dashboard-resume-view"
               >
                 <ExternalLink size={13} style={{ marginRight: "0.25rem" }} />
