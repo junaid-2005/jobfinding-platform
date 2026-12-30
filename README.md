@@ -22,7 +22,7 @@ The browser only reads data it owns. **Every write goes through the API**, which
 
 - Server-side pagination, full-text search (Postgres `tsvector` + GIN index), type and location filters
 - Apply with a PDF resume: one application per user per job, enforced by a unique database index
-- Application tracking: Pending, Reviewed, Accepted, Rejected, with admin feedback visible to the applicant
+- Application tracking: Pending, Reviewed, Accepted, Rejected, with admin feedback visible to the applicant. Admins cannot review their own application, and Accepted/Rejected decisions are final
 - AI cover letters: 3 per user per rolling 24 hours, reserved atomically in Postgres
 - Bookmarks, saved resume, applicant dashboard
 - Admin panel: job CRUD, applicant review with signed resume links, analytics charts
@@ -89,7 +89,7 @@ To make a user an admin, set `profiles.is_admin = true` for them in the Supabase
 cd backend && npm test
 ```
 
-77 tests covering pagination limits, search and filters, the admin token (tampering, expiry, wrong user), admin access rules, application validation and spoofing, duplicate and simultaneous applications, resume ownership, the AI quota (limit, parallel requests, fail-closed, refunds), per-account rate limiting, CORS and security headers. Tests run against an in-memory Supabase stand-in. The SQL migrations were run against a real PostgreSQL 16 and checked with 20 concurrent connections.
+82 tests covering pagination limits, search and filters, the admin token (tampering, expiry, wrong user), admin access rules, application validation and spoofing, duplicate and simultaneous applications, resume ownership, the AI quota (limit, parallel requests, fail-closed, refunds), per-account rate limiting, CORS and security headers. Tests run against an in-memory Supabase stand-in. The SQL migrations were run against a real PostgreSQL 16 and checked with 20 concurrent connections.
 
 ## Known limitations
 
